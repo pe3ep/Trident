@@ -8,13 +8,11 @@ import cc.pe3epwithyou.trident.utils.extensions.GraphicsExtensions.fillRoundedAl
 import com.noxcrew.sheeplib.util.opacity
 import com.noxcrew.sheeplib.util.opaqueColor
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.time.withTimeoutOrNull
 import kotlinx.coroutines.withTimeoutOrNull
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.DeathScreen
 import net.minecraft.network.chat.Component
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 object DailyMeterXPAnimation {
@@ -60,7 +58,9 @@ object DailyMeterXPAnimation {
                     while (true) {
                         if (minecraft().gui.screen() is DeathScreen) continue
 
-                        triggerFrames(totalXp)
+                        main {
+                            triggerFrames(totalXp)
+                        }
                         break
                     }
                 }
