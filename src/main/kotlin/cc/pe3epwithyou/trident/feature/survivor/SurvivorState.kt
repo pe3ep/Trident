@@ -79,7 +79,19 @@ internal data class Participant(
 
     var previousPosition: Vec3? = null
         private set
-    var speed: Double = 0.0
+    val speed: Double
+        get() {
+            val sorted = speedData.sorted()
+            if (sorted.isEmpty()) return 0.0
+            val middle = sorted.size / 2
+            return if (sorted.size % 2 == 0) {
+                (sorted[middle - 1] + sorted[middle]) / 2.0
+            } else {
+                sorted[middle]
+            }
+        }
+
+    var speedData: MutableList<Double> = mutableListOf()
         private set
 
     fun hasFinished() = finishedState != null
@@ -114,7 +126,7 @@ internal data class Participant(
         return (dist / avgSpeed).roundToLong()
     }
 
-    fun calculateSpeed(): Double {
+    fun calculateSpeed(frequency: Int): Double {
         val prev = previousPosition
         val current = position
 
@@ -129,7 +141,7 @@ internal data class Participant(
             return this.speed
         }
 
-        val dist = abs(position.x - prev.x) / 10
+        val dist = abs(position.x - prev.x) / frequency
         return dist
     }
 
@@ -144,8 +156,12 @@ internal data class Participant(
             this.clientPlayer.position()
         }
 
-        if (currentLeapTick % 10 == 0L) {
-            this.speed = calculateSpeed()
+        if (currentLeapTick % 2 == 0L) {
+            speedData.add(calculateSpeed(2))
+
+            if (speedData.size > 10) {
+                speedData.removeAt(0)
+            }
         }
 
         if (this == localParticipant) return // We can't diff ourselves...
