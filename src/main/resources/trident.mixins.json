@@ -6,6 +6,7 @@
   "refmap": "trident.refmap.json",
   "mixins": [
     "ItemStackMixin",
+    "ScoreboardMixin",
     "accessors.LivingEntityAccessor",
     "connection.ConnectionMixin"
   ],

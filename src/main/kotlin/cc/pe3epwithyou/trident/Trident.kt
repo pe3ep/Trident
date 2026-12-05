@@ -29,6 +29,7 @@ import cc.pe3epwithyou.trident.feature.meter.MeterTracker
 import cc.pe3epwithyou.trident.feature.questing.QuestListener
 import cc.pe3epwithyou.trident.feature.questing.QuestStorage
 import cc.pe3epwithyou.trident.feature.questing.lock.QuestLock
+import cc.pe3epwithyou.trident.feature.survivor.SurvivorManager
 import cc.pe3epwithyou.trident.interfaces.DialogCollection
 import cc.pe3epwithyou.trident.interfaces.hotbar.HotbarDecorationManager
 import cc.pe3epwithyou.trident.mixin.accessors.DebugScreenEntriesAccessor
@@ -122,6 +123,7 @@ class Trident : ModInitializer {
         MeterTracker.register()
         DojoTickCounter.register()
         DojoListener.register()
+        SurvivorManager.register()
 
 //        Register keybinding
         ClientTickEvents.END_CLIENT_TICK.register(ClientTickEvents.EndTick { client: Minecraft ->

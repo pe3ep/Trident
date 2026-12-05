@@ -1,11 +1,13 @@
 package cc.pe3epwithyou.trident.client.listeners
 
 import cc.pe3epwithyou.trident.config.Config
+import cc.pe3epwithyou.trident.feature.chat.dmlock.ReplyLock
 import cc.pe3epwithyou.trident.feature.discord.ActivityManager
 import cc.pe3epwithyou.trident.feature.disguise.Disguise
-import cc.pe3epwithyou.trident.feature.chat.dmlock.ReplyLock
 import cc.pe3epwithyou.trident.feature.fishing.DepletedDisplay
+import cc.pe3epwithyou.trident.feature.survivor.SurvivorManager
 import cc.pe3epwithyou.trident.interfaces.DialogCollection
+import cc.pe3epwithyou.trident.state.Game
 import cc.pe3epwithyou.trident.state.MCCIState
 import cc.pe3epwithyou.trident.state.fishing.AugmentTrigger
 import cc.pe3epwithyou.trident.state.fishing.updateDurability
@@ -14,6 +16,7 @@ import cc.pe3epwithyou.trident.utils.extensions.WindowExtensions.focusWindowIfIn
 import cc.pe3epwithyou.trident.utils.extensions.WindowExtensions.requestAttentionIfInactive
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.network.chat.Component
+import kotlin.math.roundToLong
 
 // TODO: Rewrite this listener to be much cleaner
 object ChatEventListener {
@@ -44,9 +47,6 @@ object ChatEventListener {
     private fun Component.isStockReplenished() =
         Regex("^\\[.] Fishing Spot Stock replenished!").matches(this.string)
 
-    private fun Component.isPKWLeapFinished() =
-        Regex("^\\[.] Leap \\d ended! .+").matches(this.string)
-
     fun register() {
         ClientReceiveMessageEvents.ALLOW_GAME.register allowMessage@{ message, _ ->
             if (!MCCIState.isOnIsland()) return@allowMessage true
@@ -69,8 +69,63 @@ object ChatEventListener {
                 }
 
                 // PKW messages
-                if (message.isPKWLeapFinished() && Config.Games.autoFocus) {
-                    minecraft().window.focusWindowIfInactive()
+                if (MCCIState.game == Game.PARKOUR_WARRIOR_SURVIVOR) {
+                    Regex("""^\[.] Game Started!""").matchEntire(message.string)?.let {
+                        SurvivorManager.onGameStarted()
+                    }
+
+                    Regex("""^\[.] Leap (\d) ended! .+""").matchEntire(message.string)?.let {
+                        if (Config.Games.autoFocus) {
+                            minecraft().window.focusWindowIfInactive()
+                        }
+                        val leap = it.groups[1]?.value?.toIntOrNull() ?: return@let
+                        DelayedAction.delayTicks(80L) {
+                            SurvivorManager.onLeapStarted(leap + 1)
+                        }
+                    }
+
+                    Regex("""^\[.] (.+) is the Leap (\d+) Champion \((\d{2}):(\d{2})\.(\d{2,})\)""").matchEntire(
+                        message.string
+                    )?.let {
+                        val dirtyName = it.groups[1]?.value ?: return@let
+                        val playerName = cleanPlayerName(dirtyName) ?: return@let
+
+                        val minutes = it.groupValues[3].toLongOrNull() ?: return@let
+                        val seconds = it.groupValues[4].toLongOrNull() ?: return@let
+                        val millis = it.groupValues[5].toLongOrNull() ?: return@let
+                        val elapsedMillis = minutes * 60_000 + seconds * 1_000 + millis
+                        val elapsedTicks = (elapsedMillis / 50.0).roundToLong()
+
+                        SurvivorManager.onFirstPlayerFinished(playerName, elapsedTicks)
+                    }
+
+                    Regex("""^\[.] Leap (\d) started!""").matchEntire(message.string)?.let {
+                        val leap = it.groups[1]?.value?.toIntOrNull() ?: return@let
+                        SurvivorManager.onLeapStarted(leap)
+                    }
+
+                    Regex("""^\[.] (.+) was eliminated\.""").find(message.string)?.let {
+                        val dirtyName = it.groups[1]?.value ?: return@let
+                        val playerName = cleanPlayerName(dirtyName) ?: return@let
+
+                        SurvivorManager.onPlayerEliminated(playerName)
+                    }
+
+                    Regex("""^\[.] Leap (\d+) complete in: (\d{2}):(\d{2})\.(\d{2,}) \[\+\d+.]""").matchEntire(message.string)?.let {
+                        DelayedAction.delayTicks(2L) {
+                            val leap = it.groupValues[1].toIntOrNull() ?: return@delayTicks
+                            val placement = SurvivorManager.findLeapPlacementFromScoreboard(leap)
+
+                            val minutes = it.groupValues[2].toLongOrNull() ?: return@delayTicks
+                            val seconds = it.groupValues[3].toLongOrNull() ?: return@delayTicks
+                            val millis = it.groupValues[4].toLongOrNull() ?: return@delayTicks
+                            val elapsedMillis = minutes * 60_000 + seconds * 1_000 + millis
+                            val elapsedTicks = (elapsedMillis / 50.0).roundToLong()
+                            val playerName = minecraft().player?.gameProfile?.name ?: return@delayTicks
+
+                            SurvivorManager.onPlayerFinished(playerName, placement, elapsedTicks)
+                        }
+                    }
                 }
 
                 // Fishing messages

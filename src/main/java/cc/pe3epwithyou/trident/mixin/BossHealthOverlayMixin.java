@@ -1,7 +1,6 @@
 package cc.pe3epwithyou.trident.mixin;
 
 import cc.pe3epwithyou.trident.feature.dojo.DojoInterface;
-import cc.pe3epwithyou.trident.feature.dojo.hud.DojoHudStateMachine;
 import cc.pe3epwithyou.trident.feature.dojo.hud.states.VanillaState;
 import cc.pe3epwithyou.trident.state.Game;
 import cc.pe3epwithyou.trident.state.MCCIState;
@@ -33,7 +32,8 @@ public class BossHealthOverlayMixin {
     @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/LerpingBossEvent;getName()Lnet/minecraft/network/chat/Component;"))
     public Component trident$editOriginalUI(LerpingBossEvent instance, Operation<Component> original) {
         if (!MCCIState.INSTANCE.isOnIsland()) return original.call(instance);
-        if (MCCIState.INSTANCE.getGame() != Game.PARKOUR_WARRIOR_DOJO) return original.call(instance);
+        Game game = MCCIState.INSTANCE.getGame();
+        if (game != Game.PARKOUR_WARRIOR_DOJO && game != Game.PARKOUR_WARRIOR_SURVIVOR) return original.call(instance);
 
         if (this.events.values().iterator().next() == instance) {
             instance.setName(Component.empty()); // Remove original UI
@@ -45,11 +45,14 @@ public class BossHealthOverlayMixin {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
     public void trident$renderReplacementUI(GuiGraphicsExtractor graphics, CallbackInfo ci, @Local(name = "yOffset") LocalIntRef yOffset, @Local(name = "event") LerpingBossEvent event) {
         if (!MCCIState.INSTANCE.isOnIsland()) return;
-        if (MCCIState.INSTANCE.getGame() != Game.PARKOUR_WARRIOR_DOJO) return;
 
         if (this.events.values().iterator().next() == event) {
-            int height = DojoInterface.extractRenderState(graphics, yOffset.get()).getSecond();
-            yOffset.set(yOffset.get() + height - VanillaState.HEIGHT);
+            if (MCCIState.INSTANCE.getGame() == Game.PARKOUR_WARRIOR_DOJO) {
+                int height = DojoInterface.extractRenderState(graphics, yOffset.get()).getSecond();
+                yOffset.set(yOffset.get() + height - VanillaState.HEIGHT);
+                return;
+            }
+            // TODO: Add Survivor hud UI
         }
     }
 }

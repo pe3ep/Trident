@@ -510,6 +510,13 @@ object TridentCommand {
                         }
                     }
                 }
+                literal("scoreboard") {
+                    executes {
+                        ScoreboardUtils.getLines().forEach { Logger.sendMessage(it, false) }
+                        Logger.sendMessage("WIDTHS FOR EACH LINE", false)
+                        ScoreboardUtils.getLines().forEach { Logger.sendMessage(minecraft().font.width(it).toString(), false) }
+                    }
+                }
             }
 
             literal("fake_crafting_toast") {
@@ -628,6 +635,43 @@ object TridentCommand {
                             delayAnimation {
                                 DojoInterface.onRunEnded()
                             }
+                        }
+                    }
+                    literal("run_completed") {
+                        executes {
+                            delayAnimation {
+                                DojoInterface.onRunCompleted()
+                            }
+                        }
+                    }
+                }
+            }
+
+            literal("dump_tab_name") {
+                argument("user") {
+                    suggests { _, builder ->
+                        val client = minecraft()
+                        client.connection?.onlinePlayers?.map { it.profile.name }
+                            ?.filter { !it.startsWith("MCCTabPlayer") && !it.startsWith("MCC_NPC") }
+                            ?.forEach { builder.suggest(it) }
+                        builder.buildFuture()
+                    }
+                    executes {
+                        val user = it.getArgument("user", String::class.java)
+                        Logger.sendMessage(
+                            getTabName(user) ?: Component.literal("null"),
+                            false
+                        )
+                        Logger.sendMessage("----------------------")
+                        minecraft().connection?.listedOnlinePlayers?.mapNotNull { listedPlayer ->
+                            val dirtyName = listedPlayer.tabListDisplayName ?: return@mapNotNull null
+                            Logger.sendMessage("DirtyName string -> ${dirtyName.string}")
+                            val cleanName = cleanPlayerName(dirtyName.string) ?: return@mapNotNull null
+                            Logger.sendMessage("CleanName -> $cleanName", false)
+                            val sibling = dirtyName.toFlatList().firstOrNull { c -> c.string == cleanName } ?: return@mapNotNull null
+                            Logger.sendMessage(sibling.copy().append(" — ${sibling.style.color}"), false)
+
+                            sibling
                         }
                     }
                 }

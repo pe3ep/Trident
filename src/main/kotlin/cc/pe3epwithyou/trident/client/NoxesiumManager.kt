@@ -4,12 +4,15 @@ import cc.pe3epwithyou.trident.client.listeners.ChatEventListener
 import cc.pe3epwithyou.trident.client.listeners.KillChatListener
 import cc.pe3epwithyou.trident.config.Config
 import cc.pe3epwithyou.trident.feature.discord.ActivityManager
+import cc.pe3epwithyou.trident.feature.dojo.DojoInterface
 import cc.pe3epwithyou.trident.feature.friends.FriendsInServer
 import cc.pe3epwithyou.trident.feature.killfeed.KillfeedLifecycle
 import cc.pe3epwithyou.trident.feature.meter.MeterTracker
 import cc.pe3epwithyou.trident.feature.questing.GameQuests
 import cc.pe3epwithyou.trident.feature.questing.IncrementContext
 import cc.pe3epwithyou.trident.feature.questing.QuestStorage
+import cc.pe3epwithyou.trident.feature.survivor.SurvivorInterface
+import cc.pe3epwithyou.trident.feature.survivor.SurvivorManager
 import cc.pe3epwithyou.trident.interfaces.DialogCollection
 import cc.pe3epwithyou.trident.interfaces.fishing.SuppliesDialog
 import cc.pe3epwithyou.trident.interfaces.fishing.WayfinderDialog
@@ -20,6 +23,7 @@ import cc.pe3epwithyou.trident.state.Game
 import cc.pe3epwithyou.trident.state.MCCIState
 import cc.pe3epwithyou.trident.state.fishing.AugmentTrigger
 import cc.pe3epwithyou.trident.utils.Logger
+import cc.pe3epwithyou.trident.utils.ScoreboardUtils
 import com.noxcrew.noxesium.core.fabric.feature.sprite.SkullSprite
 import com.noxcrew.noxesium.core.mcc.ClientboundMccGameStatePacket
 import com.noxcrew.noxesium.core.mcc.ClientboundMccServerPacket
@@ -37,6 +41,16 @@ object NoxesiumManager {
         return Component.`object`(
             SkullSprite(
                 Optional.of(uuid), Optional.empty(), advance, ascent, scale, hat
+            )
+        )
+    }
+
+    fun skullComponent(
+        texture: String, advance: Int = 0, ascent: Int = 0, scale: Float = 1.0F, hat: Boolean = true
+    ): MutableComponent {
+        return Component.`object`(
+            SkullSprite(
+                Optional.empty(), Optional.of(texture), advance, ascent, scale, hat
             )
         )
     }
@@ -105,6 +119,8 @@ object NoxesiumManager {
             MCCIState.currentServer = server
             MCCIState.gameState = null
 
+            SurvivorManager.clear()
+            DojoInterface.onRunEnded()
             val currentGame = getCurrentGame(server, types)
             MCCIState.isPlobbyGame = "session" in types
             if (currentGame == Game.HUB) {
@@ -123,6 +139,11 @@ object NoxesiumManager {
             }
 
             ActivityManager.updateCurrentActivity()
+            ScoreboardUtils.clearModifier()
+
+            if (currentGame == Game.PARKOUR_WARRIOR_SURVIVOR) {
+                ScoreboardUtils.setModifier(SurvivorInterface.modifier())
+            }
         }
 
         MccPackets.CLIENTBOUND_MCC_GAME_STATE.addListener(

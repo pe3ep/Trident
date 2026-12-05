@@ -12,6 +12,7 @@ import cc.pe3epwithyou.trident.interfaces.DialogCollection
 import cc.pe3epwithyou.trident.modrinth.UpdateChecker
 import cc.pe3epwithyou.trident.utils.*
 import cc.pe3epwithyou.trident.utils.TridentFont.ERROR
+import cc.pe3epwithyou.trident.utils.ScoreboardUtils
 import com.noxcrew.noxesium.core.mcc.ClientboundMccGameStatePacket
 import net.minecraft.network.chat.Component
 

@@ -1,0 +1,155 @@
+package cc.pe3epwithyou.trident.feature.survivor
+
+import cc.pe3epwithyou.trident.mixin.accessors.LivingEntityAccessor
+import cc.pe3epwithyou.trident.utils.minecraft
+import net.minecraft.client.player.AbstractClientPlayer
+import net.minecraft.core.component.DataComponents
+import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.phys.Vec3
+import java.util.*
+import kotlin.math.abs
+import kotlin.math.roundToLong
+
+internal data class GameState(
+    var participants: MutableList<Participant>, var currentLeap: Leap
+)
+
+internal data class LeapFinishLine(
+    var x: Double,
+    var hasBeenAdjusted: Boolean = false,
+) {
+    companion object {
+        fun findInLevel(): Double? {
+            val level = minecraft().level ?: return null
+            val armorStands = level.entitiesForRendering()
+                .filterIsInstance<ArmorStand>()
+                .mapNotNull {
+                    val headItem = (it as? LivingEntityAccessor)?.equipment?.get(EquipmentSlot.HEAD) ?: return@mapNotNull null
+                    val model = headItem.components.get(DataComponents.ITEM_MODEL) ?: return@mapNotNull null
+                    if (model.path.startsWith("parkour_warrior/general/players_") || model.path == "parkour_warrior/general/overtime") {
+                        return@mapNotNull it
+                    }
+
+                    null
+                }
+                .takeIf { it.isNotEmpty() } ?: return null
+
+            val x = armorStands.maxByOrNull { it.x }?.x ?: return null
+            return x + 1.5
+        }
+    }
+}
+
+internal data class Leap(
+    val number: Int, var elapsedTicks: Long = 0, var finishLine: LeapFinishLine? = null
+)
+
+internal data class ParticipantLeapFinishedState(
+    val leap: Int,
+    val placement: Int,
+
+    val finishedTick: Long,
+    var predictedLocalFinishTick: Long,
+) {
+    fun calculateFinishedDiff(localParticipant: Participant): String {
+        require(localParticipant.clientPlayer.isLocalPlayer) { "Provided local participant must be the local player" }
+        val localFinishedState = localParticipant.finishedState
+
+        val time = if (localFinishedState != null)
+        // Both players have finished, take actual time diff
+            (localFinishedState.finishedTick - finishedTick).toDouble() * -1
+        else (predictedLocalFinishTick - finishedTick).toDouble() * -1
+
+        return String.format(Locale.ROOT, "%+.2fs", time / 20.0)
+    }
+}
+
+internal data class Participant(
+    val clientPlayer: AbstractClientPlayer,
+    val formattedName: Component,
+    var placement: Int = 0,
+    var finishedState: ParticipantLeapFinishedState? = null,
+) {
+    var position: Vec3 = clientPlayer.position()
+
+    var previousPosition: Vec3? = null
+        private set
+    var speed: Double = 0.0
+        private set
+
+    fun hasFinished() = finishedState != null
+
+    fun getDiff(otherParticipant: Participant): String {
+        require(this.clientPlayer.isLocalPlayer) { "This method should only be called from the local player" }
+
+        val otherFinishedState = otherParticipant.finishedState
+
+        return otherFinishedState?.calculateFinishedDiff(localParticipant = this)
+            ?: this.formatRunDiff(otherParticipant)
+    }
+
+    fun getVisualPlacement(): Int = finishedState?.placement ?: placement
+
+    fun formatRunDiff(otherParticipant: Participant): String {
+        require(this.clientPlayer.isLocalPlayer) { "This method should only be called from the local player" }
+
+        val diff = calculateDiffTicks(otherParticipant)
+        val sign = if (otherParticipant.position.x < this.position.x) "-" else "+"
+
+        return String.format(Locale.ROOT, "$sign%.2fs", diff / 20.0)
+    }
+
+    fun calculateDiffTicks(otherParticipant: Participant): Long {
+        val speed0 = this.speed
+        val speed1 = otherParticipant.speed
+
+        val avgSpeed = (speed0 + speed1) / 2.0
+        if (avgSpeed <= 0.0) return 0
+        val dist = abs(position.x - otherParticipant.position.x)
+        return (dist / avgSpeed).roundToLong()
+    }
+
+    fun calculateSpeed(): Double {
+        val prev = previousPosition
+        val current = position
+
+        previousPosition = current
+
+        if (prev == null) {
+            return .0
+        }
+
+        // Player is out of render distance, we keep their current speed
+        if (minecraft().level?.players()?.contains(this.clientPlayer) != true) {
+            return this.speed
+        }
+
+        val dist = abs(position.x - prev.x) / 10
+        return dist
+    }
+
+    fun tick(localParticipant: Participant, currentLeapTick: Long) {
+        this.position = if (minecraft().level?.players()?.contains(this.clientPlayer) != true) {
+            // Player is out of render distance, so we take their last known position
+            // and assume they're moving with the same speed they were moving before.
+            Vec3(
+                position.x - speed, position.y, position.z
+            )
+        } else {
+            this.clientPlayer.position()
+        }
+
+        if (currentLeapTick % 10 == 0L) {
+            this.speed = calculateSpeed()
+        }
+
+        if (this == localParticipant) return // We can't diff ourselves...
+        this.finishedState?.let {
+            if (currentLeapTick == it.predictedLocalFinishTick && !localParticipant.hasFinished()) {
+                it.predictedLocalFinishTick++
+            }
+        }
+    }
+}
