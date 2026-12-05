@@ -15,7 +15,7 @@ import net.minecraft.network.chat.TextColor
 import java.util.*
 
 object SurvivorInterface {
-    private const val CONTENT_WIDTH = 167
+    private const val CONTENT_WIDTH = 178
 
     private val paddingFont
         get() = Resources.minecraft("padding")
@@ -28,6 +28,10 @@ object SurvivorInterface {
         val gameState = MCCIState.gameState ?: return@ScoreboardModifier withoutRace(it)
 
         if (gameState.phaseType.equals("pre_game", ignoreCase = true)) {
+            return@ScoreboardModifier withoutRace(it)
+        }
+
+        if (SurvivorManager.isLocalPlayerEliminated()) {
             return@ScoreboardModifier withoutRace(it)
         }
 
@@ -79,7 +83,7 @@ object SurvivorInterface {
             }
         }
 
-        val adjustToCenter = Component.literal("\uE008").withFont(paddingFont).popped()
+        val adjustToCenter = Component.literal("\uE00A\uE003").withFont(paddingFont).popped()
         output.addAll(
             original.takeLast(3).map {
                 adjustToCenter.copy().append(it)
@@ -142,7 +146,7 @@ object SurvivorInterface {
         return line
     }
 
-    private fun formatElapsedTime(ticks: Long): String {
+    internal fun formatElapsedTime(ticks: Long): String {
         val totalMillis = ticks * 50
 
         val minutes = totalMillis / 60_000

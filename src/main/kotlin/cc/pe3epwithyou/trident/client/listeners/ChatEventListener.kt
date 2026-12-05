@@ -79,7 +79,9 @@ object ChatEventListener {
                             minecraft().window.focusWindowIfInactive()
                         }
                         val leap = it.groups[1]?.value?.toIntOrNull() ?: return@let
-                        DelayedAction.delayTicks(80L) {
+                        val totalLeaps = SurvivorManager.getTotalLeaps()
+
+                        DelayedAction.delayTicks(if (leap < (totalLeaps - 1)) 80L else 220L) {
                             SurvivorManager.onLeapStarted(leap + 1)
                         }
                     }
@@ -88,6 +90,7 @@ object ChatEventListener {
                         message.string
                     )?.let {
                         val dirtyName = it.groups[1]?.value ?: return@let
+                        val leap = it.groups[2]?.value?.toIntOrNull() ?: return@let
                         val playerName = cleanPlayerName(dirtyName) ?: return@let
 
                         val minutes = it.groupValues[3].toLongOrNull() ?: return@let
@@ -96,7 +99,7 @@ object ChatEventListener {
                         val elapsedMillis = minutes * 60_000 + seconds * 1_000 + millis
                         val elapsedTicks = (elapsedMillis / 50.0).roundToLong()
 
-                        SurvivorManager.onFirstPlayerFinished(playerName, elapsedTicks)
+                        SurvivorManager.onFirstPlayerFinished(playerName, leap, elapsedTicks)
                     }
 
                     Regex("""^\[.] Leap (\d) started!""").matchEntire(message.string)?.let {
@@ -123,7 +126,7 @@ object ChatEventListener {
                             val elapsedTicks = (elapsedMillis / 50.0).roundToLong()
                             val playerName = minecraft().player?.gameProfile?.name ?: return@delayTicks
 
-                            SurvivorManager.onPlayerFinished(playerName, placement, elapsedTicks)
+                            SurvivorManager.onPlayerFinished(playerName, leap, placement, elapsedTicks)
                         }
                     }
                 }

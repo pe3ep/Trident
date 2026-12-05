@@ -13,7 +13,10 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 
 internal data class GameState(
-    var participants: MutableList<Participant>, var currentLeap: Leap
+    var participants: MutableList<Participant>,
+    var currentLeap: Leap,
+    val totalLeaps: Int,
+    var isLocalPlayerEliminated: Boolean = false,
 )
 
 internal data class LeapFinishLine(
