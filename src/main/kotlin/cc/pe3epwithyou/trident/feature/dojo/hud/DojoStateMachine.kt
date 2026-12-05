@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 
 class DojoHudStateMachine {
 
-    private var currentState: DojoHudState = HiddenState
+    var currentState: DojoHudState = HiddenState
     private var pendingState: Pair<DojoHudState, () -> Unit>? = null
     private var isTransitioning = false
 
@@ -20,6 +20,10 @@ class DojoHudStateMachine {
         }
 
         beginTransition(nextState, runAfterTransition)
+    }
+
+    fun clearPendingState() {
+        pendingState = null
     }
 
     private fun beginTransition(nextState: DojoHudState, runAfterTransition: () -> Unit = {}) {

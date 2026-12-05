@@ -101,10 +101,20 @@ data class CompletedCourseState(val prevState: CourseState) : DojoHudState {
                 }
             }
 
+            is CompletedRunState -> {
+                // Completed Course -> Completed Run
+                animator.frame(600) {
+                    onFrameEnd(runAfterTransition)
+                    draw { graphics, x0, y0, frameProgress ->
+                        VanillaState.renderStatic(graphics, x0, y0)
+                        CompletedRunState.renderFrame(graphics, x0, y0 + VanillaState.HEIGHT, frameProgress)
+                    }
+                }
+            }
+
             HiddenState -> {
                 // Completed -> Hidden
                 animator.frame(300) {
-                    onFrameEnd(runAfterTransition)
                     draw { graphics, x0, y0, frameProgress ->
                         VanillaState.renderStatic(graphics, x0, y0, alpha = 1f - frameProgress)
                         completedCourseStateFrame(graphics, x0, y0, 0f, prevState, alpha = 1f - frameProgress)
@@ -123,8 +133,12 @@ data class CompletedCourseState(val prevState: CourseState) : DojoHudState {
     companion object {
         private const val BONUS_COLOR: Int = 0xc700ff
         private const val MAIN_COLOR: Int = 0x29974c
+        private const val ENDING_COLOR: Int = 0xea8800
 
-        fun getColor(courseState: CourseState): Int = if (courseState.courseId.startsWith("M")) MAIN_COLOR else BONUS_COLOR
+        fun getColor(courseState: CourseState): Int {
+            if (courseState.courseId.startsWith("B4-")) return ENDING_COLOR
+            return if (courseState.courseId.startsWith("M")) MAIN_COLOR else BONUS_COLOR
+        }
 
         // this is a mess XD
         fun completedCourseStateFrame(

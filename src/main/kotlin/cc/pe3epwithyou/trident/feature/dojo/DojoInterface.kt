@@ -2,11 +2,11 @@ package cc.pe3epwithyou.trident.feature.dojo
 
 import cc.pe3epwithyou.trident.feature.dojo.hud.DojoHudStateMachine
 import cc.pe3epwithyou.trident.feature.dojo.hud.states.CompletedCourseState
+import cc.pe3epwithyou.trident.feature.dojo.hud.states.CompletedRunState
 import cc.pe3epwithyou.trident.feature.dojo.hud.states.CourseState
 import cc.pe3epwithyou.trident.feature.dojo.hud.states.HiddenState
 import cc.pe3epwithyou.trident.feature.dojo.hud.states.VanillaState
 import cc.pe3epwithyou.trident.state.FontCollection
-import cc.pe3epwithyou.trident.state.Game
 import cc.pe3epwithyou.trident.utils.Logger
 import cc.pe3epwithyou.trident.utils.ScoreboardUtils
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -40,6 +40,7 @@ object DojoInterface {
     fun onRunEnded() {
         DojoStorage.saveRun()
         stateMachine.requestState(HiddenState) {
+            stateMachine.clearPendingState()
             DojoStorage.clear()
         }
     }
@@ -79,24 +80,23 @@ object DojoInterface {
         state.completedElapsedTicks = elapsedTicks
 
 
-        val brandColor = 0x65FFFF
+        val brandColor = TextColor.GREEN
         Logger.sendMessage(
             Component.literal("[").withColor(brandColor).append(
-                FontCollection.get(Game.PARKOUR_WARRIOR_DOJO.icon).withColor(TextColor.WHITE)
-            ).append(Component.literal("] Finished ").withColor(brandColor))
-                .append(Component.literal("[${state.courseId}] ").withColor(TextColor.GRAY)).append(
+                FontCollection.get("_fonts/icon/tick_small.png").withColor(TextColor.WHITE)
+            ).append(Component.literal("] ${if (state.courseId.startsWith("B4-")) state.courseDifficulty.name else state.courseId}: ").withColor(brandColor))
+                .append(
                     Component.literal(state.courseName)
-                        .withColor(state.courseDifficulty.textColor())
-                ).append(Component.literal(" in ").withColor(brandColor)).append(
+                        .withColor(TextColor.WHITE)
+                ).append(Component.literal(" completed in ").withColor(brandColor)).append(
                     Component.literal(
                         DojoStorage.formattedTime(elapsedTicks, true)
-                    )
+                    ).withColor(TextColor.WHITE)
                 ).apply {
                     if (state.bestTime != null) {
                         append(
-                            Component.literal(" (").withColor(brandColor)
+                            Component.literal(" ").withColor(brandColor)
                                 .append(state.getFullStageDiff())
-                                .append(Component.literal(")").withColor(brandColor))
                         )
                     }
                 }, false
@@ -108,5 +108,11 @@ object DojoInterface {
         stateMachine.requestState(CompletedCourseState(state))
 
         return state
+    }
+
+    @JvmStatic
+    fun onRunCompleted() {
+        val run = DojoStorage.getCurrentRun() ?: return
+        stateMachine.requestState(CompletedRunState(run))
     }
 }

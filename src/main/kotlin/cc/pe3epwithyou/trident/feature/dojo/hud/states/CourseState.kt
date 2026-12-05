@@ -72,9 +72,18 @@ data class CourseState(
         }
 
         private fun renderText(
-            graphics: GuiGraphicsExtractor, x0: Int, y: Int, opacity: Float, state: CourseState
+            graphics: GuiGraphicsExtractor, x0: Int, y: Int, opacity: Float, courseState: CourseState
         ) {
-            val courseId = if (state.courseId == "B4-1") state.courseDifficulty.name else state.courseId.uppercase()
+            val state = courseState.let {
+                // Hard ending
+                if (it.courseId == "B4-1") {
+                    return@let it.copy(courseId = "B4-${it.courseDifficulty.ordinal + 1}")
+                }
+
+                it
+            }
+
+            val courseId = if (state.courseId.startsWith("B4-")) state.courseDifficulty.name else state.courseId.uppercase()
             val stage = Component.literal(courseId).mccFont().withoutShadow()
 
             val time = Component.literal(
