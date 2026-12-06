@@ -175,6 +175,14 @@ object SurvivorManager {
             finishedTick = finishedTick,
             predictedLocalFinishTick = finishedTick + tickDiff
         )
+
+        // Local participant finished
+        if (participant == localParticipant) {
+            gameState.participants.forEach {
+                it.predictedFinishTickAfterLocal = finishedTick + it.calculateDiffTicks(participant)
+            }
+        }
+
         sendLeapCompleteMessage(participant)
     }
 
@@ -218,6 +226,7 @@ object SurvivorManager {
 
         gameState.participants.forEach {
             it.finishedState = null
+            it.predictedFinishTickAfterLocal = null
         }
         gameState.currentLeap = Leap(newLeap)
     }

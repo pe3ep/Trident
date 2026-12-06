@@ -76,6 +76,7 @@ internal data class Participant(
     var finishedState: ParticipantLeapFinishedState? = null,
 ) {
     var position: Vec3 = clientPlayer.position()
+    var predictedFinishTickAfterLocal: Long? = null // quite a mouthful
 
     var previousPosition: Vec3? = null
         private set
@@ -101,8 +102,34 @@ internal data class Participant(
 
         val otherFinishedState = otherParticipant.finishedState
 
-        return otherFinishedState?.calculateFinishedDiff(localParticipant = this)
-            ?: this.formatRunDiff(otherParticipant)
+        return when {
+            otherFinishedState != null -> otherFinishedState.calculateFinishedDiff(this)
+            this.hasFinished() && !otherParticipant.hasFinished() && otherParticipant.predictedFinishTickAfterLocal != null -> calculateDiffTicksAfterLocalFinish(
+                otherParticipant
+            )
+
+            else -> this.formatRunDiff(otherParticipant)
+        }
+    }
+
+    // this is such a stupid hack but im in too deep with this
+    fun calculateDiffTicksAfterLocalFinish(otherParticipant: Participant): String {
+        require(this.clientPlayer.isLocalPlayer) { "This method should only be called from the local player" }
+
+        val predictedLocalFinishTick = otherParticipant.predictedFinishTickAfterLocal
+        requireNotNull(predictedLocalFinishTick)
+
+        val thisFinishedState = this.finishedState
+        requireNotNull(thisFinishedState)
+
+        val otherFinishedState = otherParticipant.finishedState
+        val diff = if (otherFinishedState != null) {
+            otherFinishedState.finishedTick - thisFinishedState.finishedTick
+        } else {
+            predictedLocalFinishTick - thisFinishedState.finishedTick
+        }
+
+        return String.format(Locale.ROOT, "+%.2fs", diff / 20.0)
     }
 
     fun getVisualPlacement(): Int = finishedState?.placement ?: placement
@@ -169,6 +196,11 @@ internal data class Participant(
             if (currentLeapTick == it.predictedLocalFinishTick && !localParticipant.hasFinished()) {
                 it.predictedLocalFinishTick++
             }
+        }
+
+        this.predictedFinishTickAfterLocal ?: return
+        if (currentLeapTick == this.predictedFinishTickAfterLocal && !this.hasFinished()) {
+            this.predictedFinishTickAfterLocal = this.predictedFinishTickAfterLocal?.plus(1)
         }
     }
 }
