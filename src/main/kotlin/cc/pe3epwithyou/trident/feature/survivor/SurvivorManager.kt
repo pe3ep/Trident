@@ -180,8 +180,8 @@ object SurvivorManager {
 
     private fun sendLeapCompleteMessage(participant: Participant) {
         val brandColor = 0x00EBFA
+        val accentColor = 0xBDFBFF
         val finishedState = participant.finishedState ?: return
-        val gameState = currentGameState ?: return
 
         Logger.sendMessage(
             Component.literal("[").withColor(brandColor).append(
@@ -191,10 +191,10 @@ object SurvivorManager {
                 ).append(Component.literal(" has finished in ").withColor(brandColor))
                 .append(
                     Component.literal(SurvivorInterface.formatElapsedTime(finishedState.finishedTick))
-                        .withColor(TextColor.WHITE)
+                        .withColor(accentColor)
                 ).append(Component.literal(" and made ").withColor(brandColor)).append(
                     Component.literal("${formatPlacement(finishedState.placement)} Place!")
-                        .withColor(TextColor.WHITE)
+                        .withColor(accentColor)
                 ), false
         )
     }
